@@ -75,7 +75,7 @@ public class StudentServiceIntegrationTest {
                 () -> service.addStudent(s1));
 
         verify(validator).isValidName("Ismail");     // verify #4
-        verify(repository, never()).save(any());
+        verify(repository, never()).save(any());     // verify #25
     }
 
     @Test
@@ -255,7 +255,7 @@ public class StudentServiceIntegrationTest {
         assertThrows(StudentExceptions.InvalidSearchCriteriaException.class,
                 () -> service.searchByPosition(-1));
 
-        verify(repository, never()).findByPosition(anyInt());
+        verify(repository, never()).findByPosition(anyInt()); // verify #26
     }
 
     @Test
@@ -320,7 +320,7 @@ public class StudentServiceIntegrationTest {
     }
 
     // =========================================================================
-    // PAIR 3: StudentService <-> StatisticsCalculator Integration (Tests 25 - 35)
+    // PAIR 3: StudentService <-> StatisticsCalculator Integration (Tests 25 - 34)
     // =========================================================================
 
     @Test
@@ -415,7 +415,7 @@ public class StudentServiceIntegrationTest {
         assertThrows(StudentExceptions.InvalidMarksException.class,
                 () -> service.getStudentsAbove(-5.0));
 
-        verifyNoInteractions(statistics);
+        verifyNoInteractions(statistics); // verify #27
     }
 
     @Test
@@ -429,7 +429,7 @@ public class StudentServiceIntegrationTest {
         double rate = service.getPassRate(50.0);
 
         assertEquals(66.67, rate, 0.01);
-        verify(statistics).passRate(all, 50.0);
+        verify(statistics).passRate(all, 50.0); // verify #28
     }
 
     @Test
@@ -441,8 +441,12 @@ public class StudentServiceIntegrationTest {
                 () -> service.getPassRate(110.0));
     }
 
+    // =========================================================================
+    // CROSS-PAIR ORDER CHECK: StudentService <-> StudentValidator + StudentRepository (Test 35)
+    // =========================================================================
+
     @Test
-    @DisplayName("TC-35 [Pair 3]: Verify strict call order during addStudent (Validator -> Repository)")
+    @DisplayName("TC-35 [Pair 1+2]: Verify strict call order during addStudent (Validator -> Repository)")
     void test35_addStudent_executionOrder_validatorBeforeRepository() throws Exception {
         when(validator.isValidPrn("11111111111")).thenReturn(true);
         when(validator.isValidName("Ismail")).thenReturn(true);
@@ -453,12 +457,12 @@ public class StudentServiceIntegrationTest {
         service.addStudent(s1);
 
         InOrder inOrder = inOrder(validator, repository);
-        inOrder.verify(validator).isValidPrn("11111111111");
-        inOrder.verify(validator).isValidName("Ismail");
-        inOrder.verify(validator).isValidDob("27.02.2006");
-        inOrder.verify(validator).isValidMarks(80.0);
-        inOrder.verify(repository).findByPrn("11111111111");
-        inOrder.verify(repository).save(s1);
+        inOrder.verify(validator).isValidPrn("11111111111"); // verify #29
+        inOrder.verify(validator).isValidName("Ismail");     // verify #30
+        inOrder.verify(validator).isValidDob("27.02.2006");  // verify #31
+        inOrder.verify(validator).isValidMarks(80.0);        // verify #32
+        inOrder.verify(repository).findByPrn("11111111111"); // verify #33
+        inOrder.verify(repository).save(s1);                 // verify #34
     }
 
     // =========================================================================
