@@ -42,121 +42,126 @@ public class StudentServiceIntegrationTest {
 
     // =========================================================================
     // PAIR 1: StudentService <-> StudentValidator Integration (Tests 01 - 10)
+    // Both units of the pair are REAL; the rest (repository, statistics) are mocks.
     // =========================================================================
 
-    @Test
-    @DisplayName("TC-01 [Pair 1]: addStudent with null student throws InvalidStudentDataException without calling validator")
-    void test01_addNullStudent_throwsException() {
-        assertThrows(StudentExceptions.InvalidStudentDataException.class,
-                () -> service.addStudent(null));
-
-        verifyNoInteractions(validator, repository); // verify #1
+    /** StudentService wired to the REAL StudentValidator, with the other collaborators mocked. */
+    private StudentService pairServiceWithRealValidator() {
+        return new StudentService(repository, new StudentValidator(), statistics);
     }
 
     @Test
-    @DisplayName("TC-02 [Pair 1]: addStudent when validator rejects PRN")
-    void test02_addStudent_invalidPrn_throwsException() {
-        when(validator.isValidPrn("11111111111")).thenReturn(false);
+    @DisplayName("TC-01 (2) [Pair 1]: addStudent with null student throws InvalidStudentDataException before reaching repository")
+    void test01v2_addNullStudent_throwsException() {
+        StudentService pairService = pairServiceWithRealValidator();
 
         assertThrows(StudentExceptions.InvalidStudentDataException.class,
-                () -> service.addStudent(s1));
+                () -> pairService.addStudent(null));
 
-        verify(validator).isValidPrn("11111111111"); // verify #2
-        verify(repository, never()).save(any());     // verify #3
+        verifyNoInteractions(repository, statistics); // verify #1
     }
 
     @Test
-    @DisplayName("TC-03 [Pair 1]: addStudent when validator rejects Name")
-    void test03_addStudent_invalidName_throwsException() {
-        when(validator.isValidPrn("11111111111")).thenReturn(true);
-        when(validator.isValidName("Ismail")).thenReturn(false);
+    @DisplayName("TC-02 (2) [Pair 1]: addStudent rejected by real validator for a PRN that is not 11 digits")
+    void test02v2_addStudent_invalidPrn_throwsException() {
+        StudentService pairService = pairServiceWithRealValidator();
+        Student badPrn = new Student("123", "Ismail", "27.02.2006", 80.0);
 
         assertThrows(StudentExceptions.InvalidStudentDataException.class,
-                () -> service.addStudent(s1));
+                () -> pairService.addStudent(badPrn));
 
-        verify(validator).isValidName("Ismail");     // verify #4
-        verify(repository, never()).save(any());
+        verify(repository, never()).findByPrn(anyString()); // verify #2
+        verify(repository, never()).save(any());            // verify #3
     }
 
     @Test
-    @DisplayName("TC-04 [Pair 1]: addStudent when validator rejects DoB")
-    void test04_addStudent_invalidDob_throwsException() {
-        when(validator.isValidPrn("11111111111")).thenReturn(true);
-        when(validator.isValidName("Ismail")).thenReturn(true);
-        when(validator.isValidDob("27.02.2006")).thenReturn(false);
+    @DisplayName("TC-03 (2) [Pair 1]: addStudent rejected by real validator for a blank name")
+    void test03v2_addStudent_invalidName_throwsException() {
+        StudentService pairService = pairServiceWithRealValidator();
+        Student blankName = new Student("11111111111", "   ", "27.02.2006", 80.0);
 
         assertThrows(StudentExceptions.InvalidStudentDataException.class,
-                () -> service.addStudent(s1));
+                () -> pairService.addStudent(blankName));
 
-        verify(validator).isValidDob("27.02.2006");  // verify #5
+        verify(repository, never()).save(any()); // verify #4
     }
 
     @Test
-    @DisplayName("TC-05 [Pair 1]: addStudent when validator rejects Marks")
-    void test05_addStudent_invalidMarks_throwsException() {
-        when(validator.isValidPrn("11111111111")).thenReturn(true);
-        when(validator.isValidName("Ismail")).thenReturn(true);
-        when(validator.isValidDob("27.02.2006")).thenReturn(true);
-        when(validator.isValidMarks(80.0)).thenReturn(false);
+    @DisplayName("TC-04 (2) [Pair 1]: addStudent rejected by real validator for a DoB in the wrong format")
+    void test04v2_addStudent_invalidDob_throwsException() {
+        StudentService pairService = pairServiceWithRealValidator();
+        Student badDob = new Student("11111111111", "Ismail", "2006/02/27", 80.0);
 
         assertThrows(StudentExceptions.InvalidStudentDataException.class,
-                () -> service.addStudent(s1));
+                () -> pairService.addStudent(badDob));
 
-        verify(validator).isValidMarks(80.0);        // verify #6
+        verify(repository, never()).save(any()); // verify #5
     }
 
     @Test
-    @DisplayName("TC-06 [Pair 1]: searchByPrn when validator rejects PRN")
-    void test06_searchByPrn_invalidPrn_throwsInvalidSearchCriteria() {
-        when(validator.isValidPrn("123")).thenReturn(false);
+    @DisplayName("TC-05 (2) [Pair 1]: addStudent rejected by real validator for marks above 100")
+    void test05v2_addStudent_invalidMarks_throwsException() {
+        StudentService pairService = pairServiceWithRealValidator();
+        Student badMarks = new Student("11111111111", "Ismail", "27.02.2006", 150.0);
+
+        assertThrows(StudentExceptions.InvalidStudentDataException.class,
+                () -> pairService.addStudent(badMarks));
+
+        verify(repository, never()).save(any()); // verify #6
+    }
+
+    @Test
+    @DisplayName("TC-06 (2) [Pair 1]: searchByPrn rejected by real validator for a short PRN")
+    void test06v2_searchByPrn_invalidPrn_throwsInvalidSearchCriteria() {
+        StudentService pairService = pairServiceWithRealValidator();
 
         assertThrows(StudentExceptions.InvalidSearchCriteriaException.class,
-                () -> service.searchByPrn("123"));
+                () -> pairService.searchByPrn("123"));
 
         verify(repository, never()).findByPrn(anyString()); // verify #7
     }
 
     @Test
-    @DisplayName("TC-07 [Pair 1]: searchByName when validator rejects Name")
-    void test07_searchByName_invalidName_throwsInvalidSearchCriteria() {
-        when(validator.isValidName("  ")).thenReturn(false);
+    @DisplayName("TC-07 (2) [Pair 1]: searchByName rejected by real validator for a blank name")
+    void test07v2_searchByName_invalidName_throwsInvalidSearchCriteria() {
+        StudentService pairService = pairServiceWithRealValidator();
 
         assertThrows(StudentExceptions.InvalidSearchCriteriaException.class,
-                () -> service.searchByName("  "));
+                () -> pairService.searchByName("  "));
 
         verify(repository, never()).findByName(anyString()); // verify #8
     }
 
     @Test
-    @DisplayName("TC-08 [Pair 1]: updateStudent when target PRN is invalid")
-    void test08_updateStudent_invalidTargetPrn_throwsInvalidUpdateData() {
-        when(validator.isValidPrn("bad")).thenReturn(false);
+    @DisplayName("TC-08 (2) [Pair 1]: updateStudent rejected by real validator when target PRN is invalid")
+    void test08v2_updateStudent_invalidTargetPrn_throwsInvalidUpdateData() {
+        StudentService pairService = pairServiceWithRealValidator();
 
         assertThrows(StudentExceptions.InvalidUpdateDataException.class,
-                () -> service.updateStudent("bad", s1));
+                () -> pairService.updateStudent("bad", s1));
 
         verify(repository, never()).replace(anyString(), any()); // verify #9
     }
 
     @Test
-    @DisplayName("TC-09 [Pair 1]: updateStudent when updated Student object fails isValidStudent")
-    void test09_updateStudent_invalidStudentObject_throwsInvalidUpdateData() {
-        when(validator.isValidPrn("11111111111")).thenReturn(true);
-        when(validator.isValidStudent(s2)).thenReturn(false);
+    @DisplayName("TC-09 (2) [Pair 1]: updateStudent rejected by real validator when the updated Student has negative marks")
+    void test09v2_updateStudent_invalidStudentObject_throwsInvalidUpdateData() {
+        StudentService pairService = pairServiceWithRealValidator();
+        Student invalidUpdate = new Student("11111111111", "Ismail", "27.02.2006", -1.0);
 
         assertThrows(StudentExceptions.InvalidUpdateDataException.class,
-                () -> service.updateStudent("11111111111", s2));
+                () -> pairService.updateStudent("11111111111", invalidUpdate));
 
-        verify(validator).isValidStudent(s2); // verify #10
+        verify(repository, never()).replace(anyString(), any()); // verify #10
     }
 
     @Test
-    @DisplayName("TC-10 [Pair 1]: deleteStudent when PRN fails validation")
-    void test10_deleteStudent_invalidPrn_throwsInvalidPRNException() {
-        when(validator.isValidPrn("000")).thenReturn(false);
+    @DisplayName("TC-10 (2) [Pair 1]: deleteStudent rejected by real validator when PRN is invalid")
+    void test10v2_deleteStudent_invalidPrn_throwsInvalidPRNException() {
+        StudentService pairService = pairServiceWithRealValidator();
 
         assertThrows(StudentExceptions.InvalidPRNException.class,
-                () -> service.deleteStudent("000"));
+                () -> pairService.deleteStudent("000"));
 
         verify(repository, never()).remove(anyString()); // verify #11
     }
@@ -320,7 +325,7 @@ public class StudentServiceIntegrationTest {
     }
 
     // =========================================================================
-    // PAIR 3: StudentService <-> StatisticsCalculator Integration (Tests 25 - 35)
+    // PAIR 3: StudentService <-> StatisticsCalculator Integration (Tests 25 - 34, 41 - 43)
     // =========================================================================
 
     @Test
@@ -441,8 +446,51 @@ public class StudentServiceIntegrationTest {
                 () -> service.getPassRate(110.0));
     }
 
+    // ---- Pair 3 (additional): extra StatisticsCalculator behaviours (Tests 41 - 43) ----
+
     @Test
-    @DisplayName("TC-35 [Pair 3]: Verify strict call order during addStudent (Validator -> Repository)")
+    @DisplayName("TC-41 [Pair 3]: getStudentsAbove returns an empty list when statistics.above() finds no one")
+    void test41_getStudentsAbove_noneAbove_returnsEmptyList() throws Exception {
+        List<Student> all = List.of(s1, s2, s3);
+        when(validator.isValidMarks(95.0)).thenReturn(true);
+        when(repository.findAll()).thenReturn(all);
+        when(statistics.above(all, 95.0)).thenReturn(Collections.emptyList());
+
+        List<Student> result = service.getStudentsAbove(95.0);
+
+        assertTrue(result.isEmpty());
+        verify(statistics).above(all, 95.0);
+    }
+
+    @Test
+    @DisplayName("TC-42 [Pair 3]: getPassRate returns 100.0 when statistics.passRate() reports everyone passed")
+    void test42_getPassRate_everyonePasses_returns100() throws Exception {
+        List<Student> all = List.of(s1, s2);
+        when(validator.isValidMarks(40.0)).thenReturn(true);
+        when(repository.findAll()).thenReturn(all);
+        when(statistics.passRate(all, 40.0)).thenReturn(100.0);
+
+        assertEquals(100.0, service.getPassRate(40.0), 0.001);
+        verify(statistics).passRate(all, 40.0);
+    }
+
+    @Test
+    @DisplayName("TC-43 [Pair 3]: getAverageMarks with a single student returns that student's marks")
+    void test43_getAverageMarks_singleStudent_returnsTheirMarks() throws Exception {
+        List<Student> single = List.of(s3);
+        when(repository.findAll()).thenReturn(single);
+        when(statistics.average(single)).thenReturn(45.0);
+
+        assertEquals(45.0, service.getAverageMarks(), 0.001);
+        verify(statistics).average(single);
+    }
+
+    // =========================================================================
+    // CROSS-PAIR: call order across Pair 1 and Pair 2 (Test 35)
+    // =========================================================================
+
+    @Test
+    @DisplayName("TC-35 [Pair 1 + Pair 2]: Verify strict call order during addStudent (Validator -> Repository)")
     void test35_addStudent_executionOrder_validatorBeforeRepository() throws Exception {
         when(validator.isValidPrn("11111111111")).thenReturn(true);
         when(validator.isValidName("Ismail")).thenReturn(true);

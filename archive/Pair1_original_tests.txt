@@ -1,0 +1,124 @@
+Original Pair 1 tests (TC-01 to TC-10) from StudentServiceIntegrationTest.java, commit 5b93e0b.
+Replaced by the 'TC-xx (2)' versions, which use a REAL StudentValidator so the Service<->Validator pair is actually integrated.
+Kept here for reference only; this file is not compiled.
+
+    // =========================================================================
+    // PAIR 1: StudentService <-> StudentValidator Integration (Tests 01 - 10)
+    // =========================================================================
+
+    @Test
+    @DisplayName("TC-01 [Pair 1]: addStudent with null student throws InvalidStudentDataException without calling validator")
+    void test01_addNullStudent_throwsException() {
+        assertThrows(StudentExceptions.InvalidStudentDataException.class,
+                () -> service.addStudent(null));
+
+        verifyNoInteractions(validator, repository); // verify #1
+    }
+
+    @Test
+    @DisplayName("TC-02 [Pair 1]: addStudent when validator rejects PRN")
+    void test02_addStudent_invalidPrn_throwsException() {
+        when(validator.isValidPrn("11111111111")).thenReturn(false);
+
+        assertThrows(StudentExceptions.InvalidStudentDataException.class,
+                () -> service.addStudent(s1));
+
+        verify(validator).isValidPrn("11111111111"); // verify #2
+        verify(repository, never()).save(any());     // verify #3
+    }
+
+    @Test
+    @DisplayName("TC-03 [Pair 1]: addStudent when validator rejects Name")
+    void test03_addStudent_invalidName_throwsException() {
+        when(validator.isValidPrn("11111111111")).thenReturn(true);
+        when(validator.isValidName("Ismail")).thenReturn(false);
+
+        assertThrows(StudentExceptions.InvalidStudentDataException.class,
+                () -> service.addStudent(s1));
+
+        verify(validator).isValidName("Ismail");     // verify #4
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("TC-04 [Pair 1]: addStudent when validator rejects DoB")
+    void test04_addStudent_invalidDob_throwsException() {
+        when(validator.isValidPrn("11111111111")).thenReturn(true);
+        when(validator.isValidName("Ismail")).thenReturn(true);
+        when(validator.isValidDob("27.02.2006")).thenReturn(false);
+
+        assertThrows(StudentExceptions.InvalidStudentDataException.class,
+                () -> service.addStudent(s1));
+
+        verify(validator).isValidDob("27.02.2006");  // verify #5
+    }
+
+    @Test
+    @DisplayName("TC-05 [Pair 1]: addStudent when validator rejects Marks")
+    void test05_addStudent_invalidMarks_throwsException() {
+        when(validator.isValidPrn("11111111111")).thenReturn(true);
+        when(validator.isValidName("Ismail")).thenReturn(true);
+        when(validator.isValidDob("27.02.2006")).thenReturn(true);
+        when(validator.isValidMarks(80.0)).thenReturn(false);
+
+        assertThrows(StudentExceptions.InvalidStudentDataException.class,
+                () -> service.addStudent(s1));
+
+        verify(validator).isValidMarks(80.0);        // verify #6
+    }
+
+    @Test
+    @DisplayName("TC-06 [Pair 1]: searchByPrn when validator rejects PRN")
+    void test06_searchByPrn_invalidPrn_throwsInvalidSearchCriteria() {
+        when(validator.isValidPrn("123")).thenReturn(false);
+
+        assertThrows(StudentExceptions.InvalidSearchCriteriaException.class,
+                () -> service.searchByPrn("123"));
+
+        verify(repository, never()).findByPrn(anyString()); // verify #7
+    }
+
+    @Test
+    @DisplayName("TC-07 [Pair 1]: searchByName when validator rejects Name")
+    void test07_searchByName_invalidName_throwsInvalidSearchCriteria() {
+        when(validator.isValidName("  ")).thenReturn(false);
+
+        assertThrows(StudentExceptions.InvalidSearchCriteriaException.class,
+                () -> service.searchByName("  "));
+
+        verify(repository, never()).findByName(anyString()); // verify #8
+    }
+
+    @Test
+    @DisplayName("TC-08 [Pair 1]: updateStudent when target PRN is invalid")
+    void test08_updateStudent_invalidTargetPrn_throwsInvalidUpdateData() {
+        when(validator.isValidPrn("bad")).thenReturn(false);
+
+        assertThrows(StudentExceptions.InvalidUpdateDataException.class,
+                () -> service.updateStudent("bad", s1));
+
+        verify(repository, never()).replace(anyString(), any()); // verify #9
+    }
+
+    @Test
+    @DisplayName("TC-09 [Pair 1]: updateStudent when updated Student object fails isValidStudent")
+    void test09_updateStudent_invalidStudentObject_throwsInvalidUpdateData() {
+        when(validator.isValidPrn("11111111111")).thenReturn(true);
+        when(validator.isValidStudent(s2)).thenReturn(false);
+
+        assertThrows(StudentExceptions.InvalidUpdateDataException.class,
+                () -> service.updateStudent("11111111111", s2));
+
+        verify(validator).isValidStudent(s2); // verify #10
+    }
+
+    @Test
+    @DisplayName("TC-10 [Pair 1]: deleteStudent when PRN fails validation")
+    void test10_deleteStudent_invalidPrn_throwsInvalidPRNException() {
+        when(validator.isValidPrn("000")).thenReturn(false);
+
+        assertThrows(StudentExceptions.InvalidPRNException.class,
+                () -> service.deleteStudent("000"));
+
+        verify(repository, never()).remove(anyString()); // verify #11
+    }
